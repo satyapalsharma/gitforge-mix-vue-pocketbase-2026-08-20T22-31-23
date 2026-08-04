@@ -39,6 +39,7 @@ const emit = defineEmits<{
       <div class="type-toggle">
         <button
           type="button"
+          data-type="income"
           :class="['type-btn', { 'type-btn--active': type === 'income' }]"
           @click="setType('income')"
         >
@@ -46,6 +47,7 @@ const emit = defineEmits<{
         </button>
         <button
           type="button"
+          data-type="expense"
           :class="['type-btn', { 'type-btn--active': type === 'expense' }]"
           @click="setType('expense')"
         >
