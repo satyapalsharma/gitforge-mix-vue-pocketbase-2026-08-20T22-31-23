@@ -3,6 +3,7 @@ import { onMounted } from "vue";
 import { useTransactionsStore } from "@/stores/transactions";
 import { useCategoriesStore } from "@/stores/categories";
 import { useAuthStore } from "@/stores/auth";
+import TransactionList from "@/components/TransactionList.vue";
 
 const transactionsStore = useTransactionsStore();
 const categoriesStore = useCategoriesStore();
@@ -21,10 +22,6 @@ function formatCurrency(amount: number): string {
     style: "currency",
     currency: "USD",
   }).format(amount);
-}
-
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString();
 }
 </script>
 
@@ -50,19 +47,7 @@ function formatDate(dateStr: string): string {
           <strong>{{ formatCurrency(transactionsStore.balance) }}</strong>
         </div>
       </div>
-      <ul v-if="transactionsStore.transactions.length" class="transaction-list">
-        <li v-for="t in transactionsStore.transactions" :key="t.id" class="transaction-item">
-          <div class="transaction-info">
-            <span class="transaction-type" :class="t.type">{{ t.type }}</span>
-            <span class="transaction-category">{{ t.categoryId }}</span>
-            <span class="transaction-date">{{ formatDate(t.date) }}</span>
-          </div>
-          <div class="transaction-amount" :class="t.type">
-            {{ t.type === "income" ? "+" : "-" }}{{ formatCurrency(t.amount) }}
-          </div>
-        </li>
-      </ul>
-      <p v-else>No transactions yet.</p>
+      <TransactionList :transactions="transactionsStore.transactions" />
     </div>
   </div>
 </template>
@@ -92,33 +77,6 @@ function formatDate(dateStr: string): string {
 }
 .summary-item.balance {
   background: #d1ecf1;
-}
-.transaction-list {
-  list-style: none;
-  padding: 0;
-}
-.transaction-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem;
-  border-bottom: 1px solid #eee;
-}
-.transaction-type {
-  text-transform: capitalize;
-  font-weight: bold;
-}
-.transaction-type.income {
-  color: #155724;
-}
-.transaction-type.expense {
-  color: #721c24;
-}
-.transaction-amount.income {
-  color: #155724;
-}
-.transaction-amount.expense {
-  color: #721c24;
 }
 .error {
   color: red;
