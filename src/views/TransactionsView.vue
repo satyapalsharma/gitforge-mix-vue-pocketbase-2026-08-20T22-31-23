@@ -54,7 +54,7 @@ function formatDate(dateStr: string): string {
         <li v-for="t in transactionsStore.transactions" :key="t.id" class="transaction-item">
           <div class="transaction-info">
             <span class="transaction-type" :class="t.type">{{ t.type }}</span>
-            <span class="transaction-category">{{ t.categoryId }}</span>
+            <span class="transaction-category">{{ t.category }}</span>
             <span class="transaction-date">{{ formatDate(t.date) }}</span>
           </div>
           <div class="transaction-amount" :class="t.type">
