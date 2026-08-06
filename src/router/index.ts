@@ -5,6 +5,8 @@ import RegisterView from "@/views/RegisterView.vue";
 import TransactionsView from "@/views/TransactionsView.vue";
 import CategoriesView from "@/views/CategoriesView.vue";
 import BudgetsView from "@/views/BudgetsView.vue";
+import LogoutView from "@/views/LogoutView.vue";
+import { authService } from "@/services/authService";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -28,6 +30,11 @@ const router = createRouter({
       meta: { requiresGuest: true },
     },
     {
+      path: "/logout",
+      name: "logout",
+      component: LogoutView,
+    },
+    {
       path: "/transactions",
       name: "transactions",
       component: TransactionsView,
@@ -46,6 +53,23 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
   ],
+});
+
+router.beforeEach((to, _from, next) => {
+  const user = authService.getCurrentUser();
+  const isAuthenticated = !!user;
+
+  if (to.meta.requiresAuth && !isAuthenticated) {
+    next("/login");
+    return;
+  }
+
+  if (to.meta.requiresGuest && isAuthenticated) {
+    next("/transactions");
+    return;
+  }
+
+  next();
 });
 
 export default router;
