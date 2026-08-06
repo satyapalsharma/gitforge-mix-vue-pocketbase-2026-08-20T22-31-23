@@ -34,8 +34,8 @@ describe("transactionCreateSchema", () => {
     const result = transactionCreateSchema.parse({
       type: "expense",
       amount: 50,
-      categoryId: "cat123",
-      description: "Groceries",
+      category: "cat123",
+      note: "Groceries",
       date: new Date().toISOString(),
     });
     expect(result.type).toBe("expense");
@@ -43,11 +43,11 @@ describe("transactionCreateSchema", () => {
   });
 
   it("should reject invalid type", () => {
-    expect(() => transactionCreateSchema.parse({ type: "invalid", amount: 50, categoryId: "cat123", date: new Date().toISOString() })).toThrow();
+    expect(() => transactionCreateSchema.parse({ type: "invalid", amount: 50, category: "cat123", date: new Date().toISOString() })).toThrow();
   });
 
   it("should reject negative amount", () => {
-    expect(() => transactionCreateSchema.parse({ type: "expense", amount: -10, categoryId: "cat123", date: new Date().toISOString() })).toThrow();
+    expect(() => transactionCreateSchema.parse({ type: "expense", amount: -10, category: "cat123", date: new Date().toISOString() })).toThrow();
   });
 });
 
