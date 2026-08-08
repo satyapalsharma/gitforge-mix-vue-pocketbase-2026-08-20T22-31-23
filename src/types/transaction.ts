@@ -2,28 +2,20 @@ export type TransactionType = "income" | "expense";
 
 export interface Transaction {
   id: string;
-  userId: string;
   type: TransactionType;
   amount: number;
-  categoryId: string;
-  description?: string;
+  category: string;
   date: string;
+  note?: string;
+  userId: string;
   created: string;
   updated: string;
 }
 
-export interface TransactionCreate {
-  type: TransactionType;
-  amount: number;
-  categoryId: string;
-  description?: string;
-  date: string;
-}
+export type TransactionInput = Omit<Transaction, "id" | "created" | "updated" | "userId">;
 
-export interface TransactionUpdate {
-  type?: TransactionType;
-  amount?: number;
-  categoryId?: string;
-  description?: string;
-  date?: string;
-}
+// Backward-compatible aliases used across the app
+
+export type TransactionCreate = TransactionInput;
+
+export interface TransactionUpdate extends Partial<TransactionInput> {}

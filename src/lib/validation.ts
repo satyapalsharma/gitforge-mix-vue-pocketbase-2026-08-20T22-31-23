@@ -18,8 +18,8 @@ export const transactionCreateSchema = z.object({
     invalid_type_error: "Type must be income or expense",
   }),
   amount: z.number().positive("Amount must be positive"),
-  categoryId: z.string().min(1, "Category is required"),
-  description: z.string().optional(),
+  category: z.string().min(1, "Category is required"),
+  note: z.string().optional(),
   date: z.string().datetime("Invalid date format"),
 }) as z.ZodType<TransactionCreate>;
 
