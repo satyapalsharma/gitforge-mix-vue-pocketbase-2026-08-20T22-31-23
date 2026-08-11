@@ -1,272 +1,142 @@
 <script setup lang="ts">
-import { reactive } from "vue";
-import type { TransactionInput } from "@/types/transaction";
+import { ref, reactive } from "vue";
+import type { TransactionType } from "@/types";
 
-type TransactionType = "income" | "expense";
-
-const CATEGORIES = [
-  "Food",
-  "Transport",
-  "Salary",
-  "Entertainment",
-  "Utilities",
-  "Other",
-] as const;
-
-type Category = (typeof CATEGORIES)[number];
-
-interface FormState {
+type TransactionFormData = {
   type: TransactionType;
   amount: number;
-  category: Category;
+  categoryId: string;
+  description?: string;
   date: string;
-  note: string;
-}
-
-const today = new Date().toISOString().split("T")[0];
-
-const form = reactive<FormState>({
-  type: "expense",
-  amount: 0,
-  category: "Food",
-  date: today,
-  note: "",
-});
-
-const errors = reactive({
-  amount: "",
-  date: "",
-});
-
-function validate(): boolean {
-  let valid = true;
-
-  errors.amount = "";
-  errors.date = "";
-
-  if (form.amount <= 0) {
-    errors.amount = "Amount must be greater than 0.";
-    valid = false;
-  }
-
-  if (!form.date) {
-    errors.date = "Date is required.";
-    valid = false;
-  }
-
-  return valid;
-}
-
-function handleSubmit() {
-  if (!validate()) return;
-
-  const payload: TransactionInput = {
-    type: form.type,
-    amount: form.amount,
-    category: form.category,
-    date: form.date,
-    ...(form.note.trim() ? { note: form.note.trim() } : {}),
-  };
-
-  emit("submit", payload);
-}
+};
 
 const emit = defineEmits<{
-  (e: "submit", value: TransactionInput): void;
+  (e: "submit", data: TransactionFormData): void;
 }>();
+
+const form = reactive<TransactionFormData>({
+  type: "expense",
+  amount: 0,
+  categoryId: "",
+  description: "",
+  date: new Date().toISOString().slice(0, 10),
+});
+
+const submitting = ref(false);
+
+async function handleSubmit(event: Event) {
+  event.preventDefault();
+  if (submitting.value) return;
+
+  if (!form.categoryId.trim()) {
+    alert("Category is required");
+    return;
+  }
+  if (form.amount <= 0) {
+    alert("Amount must be greater than 0");
+    return;
+  }
+  if (!form.date) {
+    alert("Date is required");
+    return;
+  }
+
+  submitting.value = true;
+  try {
+    emit("submit", { ...form });
+  } finally {
+    submitting.value = false;
+  }
+}
 </script>
 
 <template>
-  <form class="transaction-form" @submit.prevent="handleSubmit">
-    <div class="form-group">
-      <label class="form-label">Type</label>
-      <div class="toggle-group">
-        <button
-          type="button"
-          class="toggle-btn"
-          :class="{
-            'toggle-btn--active': form.type === 'expense',
-            'toggle-btn--expense': form.type === 'expense',
-            'toggle-btn--income': form.type === 'income',
-          }"
-          @click="form.type = 'expense'"
-        >
-          Expense
-        </button>
-        <button
-          type="button"
-          class="toggle-btn"
-          :class="{
-            'toggle-btn--active': form.type === 'income',
-            'toggle-btn--expense': form.type === 'expense',
-            'toggle-btn--income': form.type === 'income',
-          }"
-          @click="form.type = 'income'"
-        >
-          Income
-        </button>
-      </div>
+  <form class="transaction-form" @submit="handleSubmit">
+    <h2>Add Transaction</h2>
+    <div class="form-row">
+      <label>
+        Type
+        <select v-model="form.type">
+          <option value="income">Income</option>
+          <option value="expense">Expense</option>
+        </select>
+      </label>
+      <label>
+        Amount
+        <input v-model.number="form.amount" type="number" step="0.01" min="0" />
+      </label>
+      <label>
+        Category
+        <input v-model="form.categoryId" type="text" placeholder="Category ID" />
+      </label>
+      <label>
+        Date
+        <input v-model="form.date" type="date" />
+      </label>
+      <label>
+        Description
+        <input v-model="form.description" type="text" placeholder="Optional" />
+      </label>
     </div>
-
-    <div class="form-group">
-      <label for="amount" class="form-label">Amount</label>
-      <input
-        id="amount"
-        v-model.number="form.amount"
-        type="number"
-        step="0.01"
-        min="0"
-        class="form-input"
-        placeholder="0.00"
-      />
-      <p v-if="errors.amount" class="form-error">{{ errors.amount }}</p>
-    </div>
-
-    <div class="form-group">
-      <label for="category" class="form-label">Category</label>
-      <select id="category" v-model="form.category" class="form-input">
-        <option v-for="cat in CATEGORIES" :key="cat" :value="cat">
-          {{ cat }}
-        </option>
-      </select>
-    </div>
-
-    <div class="form-group">
-      <label for="date" class="form-label">Date</label>
-      <input
-        id="date"
-        v-model="form.date"
-        type="date"
-        class="form-input"
-      />
-      <p v-if="errors.date" class="form-error">{{ errors.date }}</p>
-    </div>
-
-    <div class="form-group">
-      <label for="note" class="form-label">Note (optional)</label>
-      <textarea
-        id="note"
-        v-model="form.note"
-        class="form-input form-textarea"
-        rows="3"
-        placeholder="Add a note..."
-      ></textarea>
-    </div>
-
-    <button type="submit" class="submit-btn">
-      Save Transaction
+    <button type="submit" :disabled="submitting">
+      {{ submitting ? "Saving..." : "Add Transaction" }}
     </button>
   </form>
 </template>
 
 <style scoped>
 .transaction-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  max-width: 420px;
-  width: 100%;
-  padding: 1.5rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.75rem;
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.form-label {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #374151;
-}
-
-.form-input {
-  padding: 0.5rem 0.75rem;
-  font-size: 0.95rem;
-  border: 1px solid #d1d5db;
+  padding: 1rem;
+  border: 1px solid #ddd;
   border-radius: 0.5rem;
-  background: #f9fafb;
-  color: #111827;
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  background: #fff;
 }
 
-.form-input:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+.transaction-form h2 {
+  margin: 0 0 1rem 0;
+  font-size: 1.1rem;
 }
 
-.form-textarea {
-  resize: vertical;
-  min-height: 3.5rem;
-}
-
-.form-error {
-  margin: 0;
-  font-size: 0.8rem;
-  color: #dc2626;
-}
-
-.toggle-group {
+.form-row {
   display: flex;
-  gap: 0.5rem;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-bottom: 1rem;
 }
 
-.toggle-btn {
-  flex: 1;
-  padding: 0.5rem 0.75rem;
+.form-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
   font-size: 0.9rem;
-  font-weight: 600;
-  border: 1px solid #d1d5db;
-  border-radius: 0.5rem;
-  cursor: pointer;
-  background: #f3f4f6;
-  color: #4b5563;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.toggle-btn:hover {
-  background: #e5e7eb;
+.form-row input,
+.form-row select {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  min-width: 140px;
 }
 
-.toggle-btn--active {
-  color: #ffffff;
-  border-color: transparent;
-}
-
-.toggle-btn--expense.toggle-btn--active {
-  background: #ef4444;
-  border-color: #ef4444;
-}
-
-.toggle-btn--income.toggle-btn--active {
-  background: #22c55e;
-  border-color: #22c55e;
-}
-
-.submit-btn {
-  margin-top: 0.5rem;
-  padding: 0.65rem 1rem;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: #ffffff;
-  background: #2563eb;
+button[type="submit"] {
+  padding: 0.5rem 1rem;
   border: none;
-  border-radius: 0.5rem;
+  border-radius: 4px;
+  background: #0d6efd;
+  color: #fff;
   cursor: pointer;
-  transition: background 0.15s ease;
+  font-size: 0.9rem;
 }
 
-.submit-btn:hover {
-  background: #1d4ed8;
+button[type="submit"]:hover:not(:disabled) {
+  background: #0b5ed7;
 }
 
-.submit-btn:active {
-  background: #1e40af;
+button[type="submit"]:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 </style>
