@@ -1,142 +1,157 @@
 <script setup lang="ts">
-import { ref, reactive } from "vue";
-import type { TransactionType } from "@/types";
+import { ref } from "vue";
+import type { TransactionCreate } from "@/types/transaction";
 
-type TransactionFormData = {
-  type: TransactionType;
-  amount: number;
-  categoryId: string;
-  description?: string;
-  date: string;
-};
+type TransactionInput = TransactionCreate;
+
+type TransactionType = "income" | "expense";
+
+const type = ref<TransactionType>("expense");
+const amount = ref<number>(0);
+const categoryId = ref<string>("");
+const description = ref<string>("");
+const date = ref<string>(new Date().toISOString().slice(0, 10));
+
+function setType(t: TransactionType) {
+  type.value = t;
+}
+
+function submit() {
+  const payload: TransactionInput = {
+    type: type.value,
+    amount: amount.value,
+    categoryId: categoryId.value,
+    description: description.value || undefined,
+    date: date.value,
+  };
+  emit("submit", payload);
+}
 
 const emit = defineEmits<{
-  (e: "submit", data: TransactionFormData): void;
+  (e: "submit", value: TransactionInput): void;
 }>();
-
-const form = reactive<TransactionFormData>({
-  type: "expense",
-  amount: 0,
-  categoryId: "",
-  description: "",
-  date: new Date().toISOString().slice(0, 10),
-});
-
-const submitting = ref(false);
-
-async function handleSubmit(event: Event) {
-  event.preventDefault();
-  if (submitting.value) return;
-
-  if (!form.categoryId.trim()) {
-    alert("Category is required");
-    return;
-  }
-  if (form.amount <= 0) {
-    alert("Amount must be greater than 0");
-    return;
-  }
-  if (!form.date) {
-    alert("Date is required");
-    return;
-  }
-
-  submitting.value = true;
-  try {
-    emit("submit", { ...form });
-  } finally {
-    submitting.value = false;
-  }
-}
 </script>
 
 <template>
-  <form class="transaction-form" @submit="handleSubmit">
-    <h2>Add Transaction</h2>
-    <div class="form-row">
-      <label>
-        Type
-        <select v-model="form.type">
-          <option value="income">Income</option>
-          <option value="expense">Expense</option>
-        </select>
-      </label>
-      <label>
-        Amount
-        <input v-model.number="form.amount" type="number" step="0.01" min="0" />
-      </label>
-      <label>
-        Category
-        <input v-model="form.categoryId" type="text" placeholder="Category ID" />
-      </label>
-      <label>
-        Date
-        <input v-model="form.date" type="date" />
-      </label>
-      <label>
-        Description
-        <input v-model="form.description" type="text" placeholder="Optional" />
-      </label>
+  <form @submit.prevent="submit" class="transaction-form">
+    <div class="form-group">
+      <label>Type</label>
+      <div class="type-toggle">
+        <button
+          type="button"
+          data-type="income"
+          :class="['type-btn', { 'type-btn--active': type === 'income' }]"
+          @click="setType('income')"
+        >
+          Income
+        </button>
+        <button
+          type="button"
+          data-type="expense"
+          :class="['type-btn', { 'type-btn--active': type === 'expense' }]"
+          @click="setType('expense')"
+        >
+          Expense
+        </button>
+      </div>
     </div>
-    <button type="submit" :disabled="submitting">
-      {{ submitting ? "Saving..." : "Add Transaction" }}
-    </button>
+
+    <div class="form-group">
+      <label for="amount">Amount</label>
+      <input id="amount" v-model.number="amount" type="number" step="0.01" min="0" required />
+    </div>
+
+    <div class="form-group">
+      <label for="categoryId">Category</label>
+      <input id="categoryId" v-model="categoryId" type="text" required />
+    </div>
+
+    <div class="form-group">
+      <label for="description">Description</label>
+      <input id="description" v-model="description" type="text" />
+    </div>
+
+    <div class="form-group">
+      <label for="date">Date</label>
+      <input id="date" v-model="date" type="date" required />
+    </div>
+
+    <button type="submit" class="submit-btn">Add Transaction</button>
   </form>
 </template>
 
 <style scoped>
 .transaction-form {
-  padding: 1rem;
-  border: 1px solid #ddd;
-  border-radius: 0.5rem;
-  background: #fff;
-}
-
-.transaction-form h2 {
-  margin: 0 0 1rem 0;
-  font-size: 1.1rem;
-}
-
-.form-row {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  margin-bottom: 1rem;
-}
-
-.form-row label {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  font-size: 0.9rem;
+  gap: 1rem;
+  max-width: 400px;
 }
 
-.form-row input,
-.form-row select {
-  padding: 0.4rem 0.6rem;
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.form-group label {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.form-group input {
+  padding: 0.5rem;
   border: 1px solid #ccc;
   border-radius: 4px;
-  font-size: 0.9rem;
-  min-width: 140px;
+  font-size: 1rem;
 }
 
-button[type="submit"] {
+.type-toggle {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.type-btn {
+  flex: 1;
   padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 4px;
-  background: #0d6efd;
-  color: #fff;
+  border: 2px solid transparent;
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-weight: 600;
+  background: #f3f4f6;
+  color: #374151;
+  transition: all 0.2s ease;
 }
 
-button[type="submit"]:hover:not(:disabled) {
-  background: #0b5ed7;
+.type-btn:hover {
+  opacity: 0.9;
 }
 
-button[type="submit"]:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.type-btn--active[data-type="income"] {
+  background: #22c55e;
+  color: #ffffff;
+  border-color: #16a34a;
+}
+
+.type-btn--active[data-type="expense"] {
+  background: #ef4444;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
+.submit-btn {
+  padding: 0.75rem;
+  background: #3b82f6;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.submit-btn:hover {
+  background: #2563eb;
 }
 </style>
