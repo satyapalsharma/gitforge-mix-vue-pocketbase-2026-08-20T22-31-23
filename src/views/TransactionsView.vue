@@ -1,18 +1,13 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { onMounted } from "vue";
 import { useTransactionsStore } from "@/stores/transactions";
 import { useCategoriesStore } from "@/stores/categories";
 import { useAuthStore } from "@/stores/auth";
-import type { Transaction } from "@/types/transaction";
-import BalanceSummary from "@/components/BalanceSummary.vue";
 import TransactionList from "@/components/TransactionList.vue";
 
 const transactionsStore = useTransactionsStore();
 const categoriesStore = useCategoriesStore();
 const authStore = useAuthStore();
-
-// Reactive ref holding the currently filtered transactions
-const filteredTransactions = ref<Transaction[]>([]);
 
 onMounted(async () => {
   if (!authStore.isAuthenticated) return;
@@ -20,14 +15,7 @@ onMounted(async () => {
     transactionsStore.fetchTransactions(),
     categoriesStore.fetchCategories(),
   ]);
-  // Initialize with all transactions
-  filteredTransactions.value = transactionsStore.transactions;
 });
-
-// Update the reactive ref whenever TransactionList emits new filtered results
-function onFilteredTransactions(transactions: Transaction[]) {
-  filteredTransactions.value = transactions;
-}
 </script>
 
 <template>
@@ -38,11 +26,21 @@ function onFilteredTransactions(transactions: Transaction[]) {
       {{ transactionsStore.error }}
     </div>
     <div v-else>
-      <BalanceSummary :transactions="filteredTransactions" />
-      <TransactionList
-        :transactions="transactionsStore.transactions"
-        @filtered-transactions="onFilteredTransactions"
-      />
+      <div class="summary">
+        <div class="summary-item income">
+          <span>Income</span>
+          <strong>{{ transactionsStore.totalIncome.toFixed(2) }}</strong>
+        </div>
+        <div class="summary-item expense">
+          <span>Expenses</span>
+          <strong>{{ transactionsStore.totalExpenses.toFixed(2) }}</strong>
+        </div>
+        <div class="summary-item balance">
+          <span>Balance</span>
+          <strong>{{ transactionsStore.balance.toFixed(2) }}</strong>
+        </div>
+      </div>
+      <TransactionList />
     </div>
   </div>
 </template>
@@ -53,7 +51,26 @@ function onFilteredTransactions(transactions: Transaction[]) {
   margin: 0 auto;
   padding: 2rem;
 }
-
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.summary-item {
+  padding: 1rem;
+  border-radius: 0.5rem;
+  text-align: center;
+}
+.summary-item.income {
+  background: #d4edda;
+}
+.summary-item.expense {
+  background: #f8d7da;
+}
+.summary-item.balance {
+  background: #d1ecf1;
+}
 .error {
   color: red;
 }

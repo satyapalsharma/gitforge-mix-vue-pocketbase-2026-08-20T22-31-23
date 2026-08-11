@@ -1,51 +1,30 @@
 <script setup lang="ts">
-import { ref, computed, watch, defineEmits, defineProps } from "vue";
-import type { Transaction } from "@/types/transaction";
+import { computed, ref } from "vue";
+import { useTransactionsStore } from "@/stores/transactions";
 import { useCategoriesStore } from "@/stores/categories";
+import type { Transaction } from "@/types/transaction";
+import { exportTransactionsToCSV } from "@/utils/csv";
 
-const props = defineProps<{
-  transactions: Transaction[];
-}>();
-
-const emit = defineEmits<{
-  (e: "filtered-transactions", transactions: Transaction[]): void;
-}>();
-
+const transactionsStore = useTransactionsStore();
 const categoriesStore = useCategoriesStore();
 
-// Filter state
-const searchQuery = ref("");
-const selectedType = ref<"" | "income" | "expense">("");
-const selectedCategory = ref("");
+const filterType = ref<"all" | "income" | "expense">("all");
+const filterCategory = ref("all");
 
-// Computed filtered list
+const categories = computed(() => categoriesStore.categories);
+
 const filteredTransactions = computed(() => {
-  let result = [...props.transactions];
-
-  if (searchQuery.value.trim()) {
-    const q = searchQuery.value.trim().toLowerCase();
-    result = result.filter(
-      (t) =>
-        t.description?.toLowerCase().includes(q) ||
-        t.categoryId.toLowerCase().includes(q)
-    );
-  }
-
-  if (selectedType.value) {
-    result = result.filter((t) => t.type === selectedType.value);
-  }
-
-  if (selectedCategory.value) {
-    result = result.filter((t) => t.categoryId === selectedCategory.value);
-  }
-
-  return result;
+  return transactionsStore.transactions.filter((t: Transaction) => {
+    const typeMatch = filterType.value === "all" || t.type === filterType.value;
+    const categoryMatch =
+      filterCategory.value === "all" || t.categoryId === filterCategory.value;
+    return typeMatch && categoryMatch;
+  });
 });
 
-// Emit filtered transactions whenever the computed list changes
-watch(filteredTransactions, (newFiltered) => {
-  emit("filtered-transactions", newFiltered);
-});
+function handleExport() {
+  exportTransactionsToCSV(filteredTransactions.value);
+}
 
 function formatCurrency(amount: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -59,38 +38,28 @@ function formatDate(dateStr: string): string {
 }
 
 function getCategoryName(categoryId: string): string {
-  const category = categoriesStore.categories.find((c) => c.id === categoryId);
-  return category?.name ?? categoryId;
+  const category = categories.value.find((c) => c.id === categoryId);
+  return category?.name || categoryId;
 }
 </script>
 
 <template>
-  <div class="transaction-list-container">
+  <div class="transaction-list">
     <div class="filters">
-      <input
-        v-model="searchQuery"
-        type="text"
-        placeholder="Search transactions..."
-        class="search-input"
-      />
-      <select v-model="selectedType" class="filter-select">
-        <option value="">All types</option>
+      <select v-model="filterType">
+        <option value="all">All Types</option>
         <option value="income">Income</option>
         <option value="expense">Expense</option>
       </select>
-      <select v-model="selectedCategory" class="filter-select">
-        <option value="">All categories</option>
-        <option
-          v-for="category in categoriesStore.categories"
-          :key="category.id"
-          :value="category.id"
-        >
+      <select v-model="filterCategory">
+        <option value="all">All Categories</option>
+        <option v-for="category in categories" :key="category.id" :value="category.id">
           {{ category.name }}
         </option>
       </select>
+      <button class="export-btn" @click="handleExport">Export CSV</button>
     </div>
-
-    <ul v-if="filteredTransactions.length" class="transaction-list">
+    <ul v-if="filteredTransactions.length" class="transaction-items">
       <li v-for="t in filteredTransactions" :key="t.id" class="transaction-item">
         <div class="transaction-info">
           <span class="transaction-type" :class="t.type">{{ t.type }}</span>
@@ -102,46 +71,43 @@ function getCategoryName(categoryId: string): string {
         </div>
       </li>
     </ul>
-    <p v-else class="no-transactions">No transactions match your filters.</p>
+    <p v-else>No transactions found.</p>
   </div>
 </template>
 
 <style scoped>
-.transaction-list-container {
+.transaction-list {
   max-width: 800px;
   margin: 0 auto;
+  padding: 2rem;
 }
-
 .filters {
   display: flex;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  align-items: center;
 }
-
-.search-input {
-  flex: 1;
-  min-width: 200px;
-  padding: 0.5rem 0.75rem;
+.filters select {
+  padding: 0.5rem;
+  border-radius: 0.25rem;
   border: 1px solid #ccc;
-  border-radius: 0.375rem;
+}
+.export-btn {
+  padding: 0.5rem 1rem;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 0.25rem;
+  cursor: pointer;
   font-size: 1rem;
 }
-
-.filter-select {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #ccc;
-  border-radius: 0.375rem;
-  font-size: 1rem;
-  background: white;
+.export-btn:hover {
+  background-color: #0056b3;
 }
-
-.transaction-list {
+.transaction-items {
   list-style: none;
   padding: 0;
-  margin: 0;
 }
-
 .transaction-item {
   display: flex;
   justify-content: space-between;
@@ -149,51 +115,20 @@ function getCategoryName(categoryId: string): string {
   padding: 1rem;
   border-bottom: 1px solid #eee;
 }
-
-.transaction-info {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
 .transaction-type {
   text-transform: capitalize;
   font-weight: bold;
 }
-
 .transaction-type.income {
   color: #155724;
 }
-
 .transaction-type.expense {
   color: #721c24;
 }
-
-.transaction-category {
-  color: #555;
-}
-
-.transaction-date {
-  color: #888;
-  font-size: 0.875rem;
-}
-
-.transaction-amount {
-  font-weight: 600;
-}
-
 .transaction-amount.income {
   color: #155724;
 }
-
 .transaction-amount.expense {
   color: #721c24;
-}
-
-.no-transactions {
-  text-align: center;
-  color: #888;
-  padding: 2rem;
 }
 </style>
