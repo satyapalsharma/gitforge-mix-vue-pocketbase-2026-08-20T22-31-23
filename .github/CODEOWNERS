@@ -1,0 +1,12 @@
+# Default owners for everything
+* @your-username
+
+# Specific directory ownership
+/src/ @your-username
+/src/types/ @your-username
+/src/lib/ @your-username
+/src/stores/ @your-username
+/src/router/ @your-username
+/src/views/ @your-username
+/src/App.vue @your-username
+/src/main.ts @your-username
