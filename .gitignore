@@ -1,4 +1,7 @@
+# Dependencies
 node_modules/
+
+# Build outputs
 .next/
 .nuxt/
 .output/
@@ -6,12 +9,16 @@ out/
 dist/
 build/
 coverage/
+
+# Cache directories
 .turbo/
 .vercel/
 .svelte-kit/
 .cache/
 .parcel-cache/
 .venv/
+
+# Python
 venv/
 __pycache__/
 *.pyc
@@ -23,8 +30,12 @@ __pycache__/
 .tox/
 htmlcov/
 .hypothesis/
+
+# Rust
 target/
 **/*.rs.bk
+
+# Compiled binaries
 *.pdb
 vendor/
 *.exe
@@ -32,16 +43,38 @@ vendor/
 *.so
 *.dylib
 *.test
+
+# Java/Kotlin
 .gradle/
+
+# IDE files
 .idea/
 .vscode/
+*.swp
+*.swo
+*~
+
+# Logs
 *.log
+
+# OS files
 .DS_Store
+Thumbs.db
+
+# Environment files
 .env
 .env.*
 !.env.example
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# SSL certificates
 *.pem
 *.key
+
+# Git forge temp files
 .gitforge_*.msg
 .gitforge_*.tmp
 .git-askpass
