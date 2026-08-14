@@ -3,6 +3,13 @@ import type { Transaction, TransactionCreate } from "@/types";
 import { logger } from "@/lib/logger";
 import { BadRequestError, UnauthorizedError } from "@/lib/errors";
 
+/**
+ * Retrieves all transactions belonging to a specific user, sorted by date descending.
+ *
+ * @param userId - The unique identifier of the user whose transactions to fetch.
+ * @returns A promise that resolves to an array of transactions.
+ * @throws {BadRequestError} If the request fails.
+ */
 export async function getUserTransactions(userId: string): Promise<Transaction[]> {
   try {
     const records = await pb.collection("transactions").getFullList({
@@ -32,6 +39,14 @@ export async function getUserTransactions(userId: string): Promise<Transaction[]
   }
 }
 
+/**
+ * Creates a new transaction for the currently authenticated user.
+ *
+ * @param data - The transaction creation payload.
+ * @returns A promise that resolves to the newly created transaction.
+ * @throws {UnauthorizedError} If no user is currently logged in.
+ * @throws {BadRequestError} If the creation request fails.
+ */
 export async function createTransaction(
   data: TransactionCreate
 ): Promise<Transaction> {
