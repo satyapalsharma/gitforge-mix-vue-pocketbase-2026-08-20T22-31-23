@@ -1,0 +1,29 @@
+coverage:
+  status:
+    project:
+      default:
+        target: 1%
+        threshold: 1%
+        informational: false
+    patch:
+      default:
+        target: 5%
+        threshold: 5%
+        informational: false
+
+  ignore:
+    - "**/__tests__/**"
+    - "**/*.test.ts"
+    - "**/*.spec.ts"
+    - "**/test/**"
+    - "**/tests/**"
+    - "**/.eslintrc.*"
+    - "**/.prettierrc.*"
+    - "**/tsconfig.json"
+    - "**/vite.config.*"
+    - "**/vitest.config.*"
+    - "**/jest.config.*"
+    - "**/docker-compose*"
+    - "**/Dockerfile"
+    - "**/.env*"
+    - "**/*.md"
