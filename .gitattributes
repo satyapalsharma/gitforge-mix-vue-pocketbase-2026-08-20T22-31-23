@@ -1,0 +1,46 @@
+# Auto-detect text files and normalize line endings.
+* text=auto eol=lf
+
+# Source code — treat as text, enforce LF.
+*.ts  text eol=lf
+*.tsx text eol=lf
+*.vue text eol=lf
+*.js  text eol=lf
+*.jsx text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.md  text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.scss text eol=lf
+
+# Binaries — do not diff or merge.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.svg binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.pdf binary
+*.zip binary
+*.tar.gz binary
+
+# Lock files — treat as text.
+package-lock.json text eol=lf
+
+# Linguist hints
+*.ts linguist-language=TypeScript
+*.vue linguist-language=Vue
+*.tsx linguist-language=TypeScript
+*.jsx linguist-language=JavaScript
+
+# Exclude generated / build artifacts from linguist stats.
+/dist/ linguist-vendored
+*.min.js linguist-vendored
+*.min.css linguist-vendored
+coverage/ linguist-generated
